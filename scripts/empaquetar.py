@@ -1,19 +1,27 @@
 """Genera el .zip de la entrega: `make zip` (CA8.2), sin secretos (CA7.1).
 
-Contenido del zip, dentro de la carpeta `practica2-BT0085/`:
+El enunciado pide «un fichero .zip con el código fuente y con la memoria de la práctica en un
+fichero .pdf de entre 3 y 5 páginas». Contenido del zip, dentro de la carpeta `NOMBRE/`:
 - los archivos del proyecto según Git (`git ls-files`, más los nuevos que `.gitignore` no excluye);
-- la memoria en PDF (`../memoria/memoria-academica.pdf`), si existe; si no, avisa.
+- la memoria (`../memoria/memoria-academica.pdf`), con el nombre `memoria-<estudiante>.pdf`;
+- la especificación (`../SPEC.md`), como `docs/SPEC.md`.
 
-Comprueba dos veces (antes de crear el zip y sobre el zip ya creado):
-- que no entra `.env` ni nada de `datos/`, `.venv/`, `entrega/` o `.git/`;
-- que el valor de TELEGRAM_TOKEN de `.env` no aparece en ningún archivo empaquetado.
+Antes de crear el zip comprueba que:
+- no entra `.env` ni nada de `datos/`, `.venv/`, `entrega/` o `.git/`;
+- el valor de TELEGRAM_TOKEN de `.env` no aparece en ningún archivo;
+- `.gitignore` no deja fuera ningún archivo de código, de tests o de documentación;
+- la memoria existe, es un PDF y tiene de 3 a 5 páginas.
+Después repite las dos primeras comprobaciones sobre el zip ya creado. Por último, `make zip`
+descomprime el zip en una carpeta temporal y ejecuta los tests, como lo haría el profesor.
 Si algo falla, borra el zip y sale con error. Nunca imprime el token.
 """
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Iterable, Iterator
@@ -21,16 +29,21 @@ from typing import Iterable, Iterator
 from dotenv import dotenv_values
 
 RAIZ = Path(__file__).resolve().parent.parent           # carpeta robot/
-NOMBRE = "practica2-BT0085"                             # nombre del zip y de su carpeta raíz
+NOMBRE = "practica2-Enrique_Revueltas_Magdalena(BT0085)"                          # nombre del zip y de su carpeta raíz
 DESTINO = RAIZ / "entrega" / f"{NOMBRE}.zip"
 MEMORIA_PDF = RAIZ.parent / "memoria" / "memoria-academica.pdf"
+SPEC_MD = RAIZ.parent / "SPEC.md"                       # especificación: entra como docs/SPEC.md
 CARPETAS_PROHIBIDAS = ("datos", "entrega", ".git")      # en la raíz del proyecto
 TOKEN_EJEMPLO = "pon-aqui-el-token"                     # valor de .env.ejemplo: no es un secreto
 LARGO_MINIMO_TOKEN = 20                                 # un token real de Telegram tiene unos 46 caracteres
+CARPETAS_DE_CODIGO = ("copiloto", "scripts", "tests", "docs")   # nada de aquí puede quedar fuera
+BASURA = ("__pycache__", ".pytest_cache")              # se generan al ejecutar: no son código
+PAGINAS_MEMORIA = (3, 5)                                # enunciado: memoria en PDF de 3 a 5 páginas
+LIMITE_TESTS_S = 600                                    # tiempo máximo de los tests del zip descomprimido
 
 
 class EntregaInsegura(Exception):
-    """El zip llevaría algo prohibido. `problemas` dice qué archivo y por qué."""
+    """El zip llevaría algo prohibido o le faltaría algo obligatorio. `problemas` dice qué y por qué."""
 
     def __init__(self, problemas: list[str]) -> None:
         super().__init__("\n".join(problemas))
@@ -56,6 +69,51 @@ def listar_archivos(raiz: Path, solo_nuevos: bool = False) -> list[str]:
         orden.append("--cached")
     salida = subprocess.run(orden, capture_output=True, check=True).stdout.decode("utf-8")
     return sorted({r for r in salida.split("\0") if r and (raiz / r).is_file()})
+
+
+def codigo_ignorado(raiz: Path) -> list[str]:
+    """Archivos de código, tests o documentación que `.gitignore` deja fuera de la entrega.
+
+    Ejemplo real (13 dic 2026): la regla `datos/` excluía también `tests/datos/`, y el zip
+    salía sin el etiquetado de CA2.2. La regla correcta es `/datos/` (solo la raíz).
+    """
+    orden = ["git", "-C", str(raiz), "ls-files", "-z", "--others", "--ignored", "--exclude-standard"]
+    salida = subprocess.run(orden, capture_output=True, check=True).stdout.decode("utf-8")
+    ignorados = []
+    for ruta in filter(None, salida.split("\0")):
+        partes = PurePosixPath(ruta).parts
+        if partes[0] in CARPETAS_DE_CODIGO and not set(partes) & set(BASURA) and not ruta.endswith(".pyc"):
+            ignorados.append(ruta)
+    return sorted(ignorados)
+
+
+def nombre_memoria(carpeta: str = NOMBRE) -> str:
+    """Nombre de la memoria dentro del zip: identifica al estudiante aunque se saque del zip."""
+    return f"memoria-{carpeta.removeprefix('practica2-')}.pdf"
+
+
+def contar_paginas_pdf(datos: bytes) -> int:
+    """Páginas de un PDF sin dependencias: cuenta los objetos `/Type /Page` (no `/Pages`).
+
+    Devuelve 0 si no encuentra ninguno (por ejemplo, un PDF con los objetos comprimidos).
+    """
+    return len(re.findall(rb"/Type\s*/Page(?![A-Za-z])", datos))
+
+
+def revisar_memoria(memoria: Path) -> tuple[list[str], list[str]]:
+    """(problemas, avisos) de la memoria: el enunciado pide un PDF de 3 a 5 páginas."""
+    if not memoria.is_file():
+        return [f"falta la memoria en PDF ({memoria}): el enunciado pide el código y la memoria"], []
+    datos = memoria.read_bytes()
+    if not datos.startswith(b"%PDF"):
+        return [f"{memoria.name}: no es un archivo PDF"], []
+    paginas = contar_paginas_pdf(datos)
+    minimo, maximo = PAGINAS_MEMORIA
+    if paginas == 0:
+        return [], [f"No se han podido contar las páginas de {memoria.name}: comprueba a mano que tiene de {minimo} a {maximo}."]
+    if not minimo <= paginas <= maximo:
+        return [f"{memoria.name}: tiene {paginas} páginas; el enunciado pide de {minimo} a {maximo}"], []
+    return [], []
 
 
 def rutas_prohibidas(rutas: Iterable[str]) -> list[str]:
@@ -113,17 +171,22 @@ def empaquetar(
     carpeta: str = NOMBRE,
     secretos: list[str] | None = None,
     rutas: list[str] | None = None,
+    exigir_memoria: bool = True,
 ) -> tuple[Path, list[str]]:
     """Crea el zip de la entrega y lo comprueba. Devuelve (ruta del zip, avisos).
 
-    Lanza `EntregaInsegura` si el zip llevaría algo prohibido; en ese caso no deja ningún zip.
+    Lanza `EntregaInsegura` si el zip llevaría algo prohibido o le faltaría algo obligatorio
+    (la memoria en PDF de 3 a 5 páginas, o código que `.gitignore` excluye); en ese caso no
+    deja ningún zip.
     """
     avisos: list[str] = []
     secretos = leer_secretos(raiz / ".env") if secretos is None else secretos
     if not secretos:
         avisos.append("No hay token en .env: no se ha podido buscar el token dentro de los archivos.")
+    ignorados: list[str] = []
     if rutas is None:
         rutas = listar_archivos(raiz)
+        ignorados = codigo_ignorado(raiz)
         nuevos = listar_archivos(raiz, solo_nuevos=True)
         if nuevos:
             avisos.append(f"{len(nuevos)} archivos aún no están en Git (entran igualmente en el zip): "
@@ -131,14 +194,22 @@ def empaquetar(
 
     destino.unlink(missing_ok=True)                     # nunca queda un zip viejo con otro contenido
     problemas = rutas_prohibidas(rutas) + buscar_secretos(_leer(raiz, rutas), secretos)
+    problemas += [f"{r}: .gitignore lo deja fuera, pero es código, tests o documentación (revisa .gitignore)"
+                  for r in ignorados]
+    if exigir_memoria:
+        problemas_memoria, avisos_memoria = revisar_memoria(memoria)
+        problemas += problemas_memoria
+        avisos += avisos_memoria
     if problemas:
         raise EntregaInsegura(problemas)
 
     archivos = [(raiz / r, f"{carpeta}/{r}") for r in rutas]
     if memoria.is_file():
-        archivos.append((memoria, f"{carpeta}/{memoria.name}"))
+        archivos.append((memoria, f"{carpeta}/{nombre_memoria(carpeta)}"))
     else:
         avisos.append(f"Falta la memoria en PDF ({memoria}): el zip solo lleva el código.")
+    if SPEC_MD.is_file() and raiz == RAIZ:
+        archivos.append((SPEC_MD, f"{carpeta}/docs/SPEC.md"))
     try:
         crear_zip(destino, archivos)
         problemas = revisar_zip(destino, secretos, carpeta)
@@ -149,6 +220,26 @@ def empaquetar(
         destino.unlink(missing_ok=True)
         raise EntregaInsegura(problemas)
     return destino, avisos
+
+
+def probar_zip(destino: Path, carpeta: str = NOMBRE) -> tuple[bool, str]:
+    """Descomprime el zip en una carpeta temporal y ejecuta sus tests (sin internet), como lo
+    haría el profesor. Devuelve (los tests pasan, salida de pytest).
+
+    Detecta lo que las otras comprobaciones no ven: un archivo que falta en el zip, o un test
+    que solo pasa dentro de la carpeta del proyecto.
+    """
+    entorno = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "TELEGRAM_TOKEN")}
+    with tempfile.TemporaryDirectory(prefix="entrega-") as temporal:
+        with zipfile.ZipFile(destino) as zz:
+            zz.extractall(temporal)
+        orden = [sys.executable, "-m", "pytest", "-p", "no:cacheprovider"]   # -q ya está en pytest.ini
+        try:
+            r = subprocess.run(orden, cwd=Path(temporal) / carpeta, env=entorno, capture_output=True,
+                               text=True, timeout=LIMITE_TESTS_S)
+        except subprocess.TimeoutExpired:
+            return False, f"Los tests no terminaron en {LIMITE_TESTS_S} s."
+    return r.returncode == 0, (r.stdout + r.stderr).strip()
 
 
 def main() -> int:
@@ -164,6 +255,14 @@ def main() -> int:
         return 1
     for aviso in avisos:
         print(f"⚠️  {aviso}")
+    print("🧪 Pruebo el zip como lo recibe el profesor: lo descomprimo y ejecuto los tests…")
+    correcto, salida = probar_zip(destino)
+    if not correcto:
+        destino.unlink(missing_ok=True)
+        print(salida[-3000:], file=sys.stderr)
+        print("❌ No se ha generado la entrega: el zip descomprimido no pasa sus tests.", file=sys.stderr)
+        return 1
+    print(f"   {(salida.splitlines() or ['tests correctos'])[-1]}")
     with zipfile.ZipFile(destino) as zz:
         total = len(zz.namelist())
     print(f"✅ Entrega creada: {destino.relative_to(RAIZ)} ({total} archivos, "

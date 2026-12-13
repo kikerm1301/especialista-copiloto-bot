@@ -1,0 +1,21 @@
+fuente,titulo,familia,prioridad
+seguridad,iOS 27.2.1 and iPadOS 27.2.1,iPhone,seguridad
+seguridad,macOS Golden Gate 27.2.1,Mac,seguridad
+seguridad,Safari 27.2,Otros,seguridad
+seguridad,watchOS 27.2.1,Watch,seguridad
+seguridad,HomeView Software Version 27.3,Home,seguridad
+seguridad,Xcode 27.2,Otros,seguridad
+seguridad,"AirPods Firmware Update 6A326, AirPods Firmware Update 6F8, and Beats Firmware Update 6F8",AirPods,seguridad
+versiones,iOS 27.3 RC (24C65),iPhone,beta
+versiones,macOS 27.3 beta 3 (26C5056a),Mac,beta
+versiones,visionOS 27.3 beta 2 (24N5298d),Vision,beta
+versiones,iPadOS 26.7.4 (23H226),iPad,final
+versiones,tvOS 27.2.1 (24K157),TV,final
+versiones,AirPods beta (9A292e),AirPods,beta
+versiones,watchOS 27.2.1 (24S132),Watch,final
+noticias,Apple unveils new iMac with M6,Mac,noticia
+noticias,Apple HomeView available today,Home,noticia
+noticias,"Apple TV becomes the new U.S. home of F1 ACADEMY™, the all-female racing series",TV,noticia
+noticias,Apple reports fourth quarter results,Otros,noticia
+noticias,Apple reveals the winners of the 2026 App Store Awards,Otros,noticia
+noticias,Apple Arcade unwraps a festive holiday surprise for Sneaky Sasquatch,Otros,noticia

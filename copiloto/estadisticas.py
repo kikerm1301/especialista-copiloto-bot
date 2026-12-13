@@ -151,7 +151,7 @@ def tiempo_medio_ios(almacen: Almacen) -> float | None:
     return float(intervalos.mean())
 
 
-# ------------------------------------------------------------------ /stats (texto)
+# ------------------------------------------------------- make estadisticas (texto)
 def _decimal(x: float) -> str:
     return f"{x:.1f}".replace(".", ",")
 

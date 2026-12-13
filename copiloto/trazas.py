@@ -1,7 +1,9 @@
-"""Auditabilidad (R6): la traza de cada elemento (CA6.1) y su explicación (CA6.2).
+"""Auditabilidad (R6): la traza de cada elemento (CA6.1) y su explicación en lenguaje claro.
 
-La traza se guarda con el elemento en SQLite en el momento de decidir. Así `/porque`
-muestra las reglas que se aplicaron entonces, aunque la tabla de reglas cambie después.
+La traza se guarda con el elemento en SQLite en el momento de decidir: conserva las reglas
+que se aplicaron entonces, aunque la tabla de reglas cambie después. Desde la v1.2 de
+SPEC.md ningún comando de Telegram muestra la traza (el comando /porque se retiró):
+`explicar` la convierte en texto claro para auditarla y la usan los tests de CA6.1.
 
 También contiene los formatos de fecha en español que usan el resumen y las estadísticas.
 """
@@ -99,7 +101,7 @@ def _enlace(url: str, texto: str) -> str:
 
 
 def explicar(fila: dict[str, Any], zona: str = "Europe/Madrid") -> str:
-    """Explica en lenguaje claro por qué el robot clasificó así un elemento (CA6.2).
+    """Explica en lenguaje claro por qué el robot clasificó así un elemento (traza de CA6.1).
 
     `fila` es un elemento del almacén (`Almacen.elemento(id)`). Devuelve HTML para Telegram.
     """

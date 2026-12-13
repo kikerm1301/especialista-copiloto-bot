@@ -116,9 +116,11 @@ def test_almacen_contadores_anonimos():
 @pytest.mark.ca("CA8.1")
 def test_tabla_de_criterios_sincronizada_con_spec():
     """Cada criterio obligatorio de SPEC.md aparece en la tabla de make check, y al revés."""
-    spec = Path(__file__).resolve().parents[2] / "SPEC.md"
-    if not spec.exists():
-        pytest.skip("SPEC.md no está junto al código (p. ej., dentro del .zip)")
+    raiz = Path(__file__).resolve().parents[1]
+    # En el proyecto, SPEC.md está en la carpeta superior; en el .zip, en docs/SPEC.md.
+    spec = next((p for p in (raiz.parent / "SPEC.md", raiz / "docs" / "SPEC.md") if p.exists()), None)
+    if spec is None:
+        pytest.skip("No se encuentra SPEC.md")
     texto = spec.read_text(encoding="utf-8")
     # Solo R1–R8: R9 y R10 son trabajo futuro (ADR-016).
     texto = texto.split("### R9.")[0]

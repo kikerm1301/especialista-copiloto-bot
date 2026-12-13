@@ -463,8 +463,9 @@ def test_cada_elemento_guarda_su_traza(almacen):
     assert traza_tienda["reglas"][0].startswith("P2") and traza_tienda["alerta"] is True
 
 
-@pytest.mark.ca("CA6.2")
-def test_porque_explica_la_traza_en_lenguaje_claro(almacen):
+@pytest.mark.ca("CA6.1")
+def test_la_traza_se_explica_en_lenguaje_claro(almacen):
+    """La traza guardada (CA6.1) se puede explicar en lenguaje claro y sin HTML ajeno."""
     e = seg("iOS 27.2.1 and iPadOS 27.2.1 <script>", "2026-11-09", url="https://support.apple.com/es-es/125884")
     informe = ejecutar_recogida(almacen, [FuenteFalsa("seguridad", [e])], ahora=AHORA)
     texto = trazas.explicar(almacen.elemento(informe.nuevos[0]))

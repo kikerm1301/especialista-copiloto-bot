@@ -75,7 +75,7 @@ class GuiaCita:
     """Respuesta de /cita: la guía con su QR, o un texto (lista de tiendas) sin QR."""
     texto: str
     qr_png: bytes | None = None
-    slug: str | None = None             # tienda de la guía, para el contador de /stats (CA1c.5)
+    slug: str | None = None             # tienda de la guía, para el contador por tienda (CA1c.5)
 
 
 # ------------------------------------------------------------------ utilidades
@@ -504,8 +504,9 @@ def porque(almacen: Almacen, arg: str) -> str:
     """Explicación en lenguaje claro: `ac<n>` es la regla n de AppleCare+ (botón «❓ ¿Por qué?»,
     CA1d.3); un número es la traza guardada de un elemento (CA6.1).
 
-    El comando /porque se retiró el 13 dic 2026 (decisión del ingeniero); el botón de
-    AppleCare+ sigue usando esta función.
+    El comando /porque se retiró el 13 dic 2026 (decisión del ingeniero): el bot solo llama a
+    esta función con `ac<n>`, desde el botón de AppleCare+. La rama numérica (traza de un
+    elemento) ya no tiene comando en Telegram; se conserva para auditar la traza.
     """
     arg = (arg or "").strip()
     uso = (f"❓ Indica un id de elemento o una regla de AppleCare+ (ac1 … ac{NUMERO_REGLAS_AC}).")

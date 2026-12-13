@@ -3,12 +3,12 @@
 Tema 4: decisión con reglas condición–acción (árbol de decisión explícito y auditable).
 La tabla de reglas de SPEC.md R1d, validada por el ingeniero el 12 dic 2026, está aquí
 como DATOS (`REGLAS`), no como `if` dispersos. Las reglas están ordenadas: `evaluar`
-aplica la PRIMERA regla que coincide. La regla 7 coincide con todo (regla por defecto),
+aplica la PRIMERA regla que coincide. La regla 8 coincide con todo (regla por defecto),
 así que cada combinación tiene exactamente un resultado (CA1d.1).
 
 Flujo sin estado (CA1d.4): las respuestas viajan en el `callback_data` de los botones de
 Telegram (64 bytes como máximo). El robot no guarda ninguna respuesta: el bot solo suma 1
-al contador del tipo de resultado (/stats). El `callback_data` solo lleva códigos de
+al contador del tipo de resultado (`make estadisticas`). El `callback_data` solo lleva códigos de
 categoría, nunca datos del cliente:
 
     ac                          → pregunta 1: ¿el dispositivo tiene AppleCare+?
@@ -223,7 +223,7 @@ REGLAS: tuple[Regla, ...] = (
 @dataclass(frozen=True)
 class Resultado:
     """Resultado de la orientación: lo que el especialista explica al cliente."""
-    tipo: str      # ssr | llamada | reserva | reclamacion (clave del contador de /stats)
+    tipo: str      # ssr | llamada | reserva | reclamacion (clave del contador de make estadisticas)
     emoji: str
     titulo: str
     texto: str     # HTML

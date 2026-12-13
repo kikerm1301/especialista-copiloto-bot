@@ -645,6 +645,13 @@ def _empaquetar() -> ModuleType:
     return modulo
 
 
+def pdf_falso(ruta: Path, paginas: int) -> Path:
+    """PDF mínimo con `paginas` objetos de página (basta para contar páginas sin dependencias)."""
+    ruta.write_bytes(b"%PDF-1.4\n" + b"".join(b"%d 0 obj << /Type /Page >> endobj\n" % i for i in range(paginas))
+                     + b"99 0 obj << /Type /Pages /Count %d >> endobj\n" % paginas)
+    return ruta
+
+
 @pytest.fixture
 def proyecto(tmp_path, monkeypatch):
     """Proyecto de prueba: código, `.env` con un token falso y `datos/` con la BD."""
@@ -680,7 +687,8 @@ def test_empaquetar_rechaza_un_archivo_que_contiene_el_token(proyecto):
     (raiz / "notas.txt").write_text(f"token del bot: {token}\n")
     destino = raiz / "entrega" / "prueba.zip"
     with pytest.raises(emp.EntregaInsegura) as error:
-        emp.empaquetar(raiz, destino, memoria=raiz / "no-existe.pdf", rutas=["README.md", "notas.txt"])
+        emp.empaquetar(raiz, destino, memoria=pdf_falso(raiz.parent / "memoria.pdf", 4),
+                       rutas=["README.md", "notas.txt"])
     assert error.value.problemas == ["notas.txt: contiene el token de Telegram (CA7.1)"]
     assert token not in str(error.value) and not destino.exists()
 
@@ -692,15 +700,16 @@ def test_empaquetar_con_git_entrega_codigo_y_memoria_sin_env_ni_datos(proyecto):
     emp = _empaquetar()
     raiz, token = proyecto
     subprocess.run(["git", "init", "-q", str(raiz)], check=True)
-    memoria = raiz.parent / "memoria-academica.pdf"
-    memoria.write_bytes(b"%PDF-1.4 memoria de prueba")
+    memoria = pdf_falso(raiz.parent / "memoria-academica.pdf", 4)
     destino = raiz / "entrega" / "practica2.zip"
     ruta, avisos = emp.empaquetar(raiz, destino, memoria=memoria)
     with zipfile.ZipFile(ruta) as zz:
         nombres = set(zz.namelist())
         contenido = b"".join(zz.read(n) for n in nombres)
     carpeta = emp.NOMBRE
-    assert {f"{carpeta}/copiloto/bot.py", f"{carpeta}/.env.ejemplo", f"{carpeta}/memoria-academica.pdf"} <= nombres
+    assert {f"{carpeta}/copiloto/bot.py", f"{carpeta}/.env.ejemplo", f"{carpeta}/{emp.nombre_memoria()}"} <= nombres
+    assert emp.nombre_memoria() == "memoria-Enrique_Revueltas_Magdalena(BT0085).pdf"
+    assert avisos == [] or all("Git" in a for a in avisos)
     assert not any(n.endswith("/.env") or "/datos/" in n for n in nombres)
     assert token.encode() not in contenido
     # Si alguien sube .env a Git por error, no hay entrega y no queda ningún zip
@@ -708,3 +717,51 @@ def test_empaquetar_con_git_entrega_codigo_y_memoria_sin_env_ni_datos(proyecto):
     with pytest.raises(emp.EntregaInsegura):
         emp.empaquetar(raiz, destino, memoria=memoria)
     assert not destino.exists()
+
+
+@pytest.mark.ca("CA8.2")
+def test_empaquetar_exige_memoria_pdf_de_3_a_5_paginas(tmp_path):
+    """El enunciado pide la memoria en un .pdf de 3 a 5 páginas: sin ella no hay entrega."""
+    emp = _empaquetar()
+    problemas, _ = emp.revisar_memoria(tmp_path / "no-existe.pdf")
+    assert problemas and "falta la memoria" in problemas[0]
+    (tmp_path / "memoria.docx").write_bytes(b"PK no es un PDF")
+    assert "no es un archivo PDF" in emp.revisar_memoria(tmp_path / "memoria.docx")[0][0]
+    for paginas, valida in ((2, False), (3, True), (5, True), (6, False)):
+        problemas, avisos = emp.revisar_memoria(pdf_falso(tmp_path / f"m{paginas}.pdf", paginas))
+        assert (problemas == []) is valida and avisos == []
+    problemas, avisos = emp.revisar_memoria(pdf_falso(tmp_path / "comprimido.pdf", 0))
+    assert problemas == [] and "comprueba a mano" in avisos[0]          # no se puede contar: avisa
+
+
+@pytest.mark.ca("CA8.2")
+def test_empaquetar_detecta_codigo_que_gitignore_deja_fuera(proyecto):
+    """Fallo real del 13 dic: la regla `datos/` excluía también `tests/datos/` del zip."""
+    if shutil.which("git") is None:
+        pytest.skip("git no está instalado")
+    emp = _empaquetar()
+    raiz, _ = proyecto
+    subprocess.run(["git", "init", "-q", str(raiz)], check=True)
+    (raiz / ".gitignore").write_text(".env\ndatos/\nentrega/\n__pycache__/\n")   # la regla del fallo
+    (raiz / "tests" / "datos").mkdir(parents=True)
+    (raiz / "tests" / "datos" / "etiquetado.csv").write_text("fuente,titulo\n")
+    (raiz / "tests" / "__pycache__").mkdir()
+    (raiz / "tests" / "__pycache__" / "x.pyc").write_bytes(b"\0")
+    assert emp.codigo_ignorado(raiz) == ["tests/datos/etiquetado.csv"]       # la caché no cuenta
+    with pytest.raises(emp.EntregaInsegura) as error:
+        emp.empaquetar(raiz, raiz / "entrega" / "p.zip", memoria=pdf_falso(raiz.parent / "m.pdf", 4))
+    assert error.value.problemas[0].startswith("tests/datos/etiquetado.csv: .gitignore lo deja fuera")
+    (raiz / ".gitignore").write_text(".env\n/datos/\nentrega/\n__pycache__/\n")   # la regla correcta
+    assert emp.codigo_ignorado(raiz) == []
+
+
+@pytest.mark.ca("CA8.2")
+def test_probar_zip_ejecuta_los_tests_del_zip_descomprimido(tmp_path):
+    """`make zip` prueba el zip como lo recibe el profesor: si sus tests fallan, no hay entrega."""
+    emp = _empaquetar()
+    for nombre, cuerpo, esperado in (("bien", "assert 1 + 1 == 2", True), ("mal", "assert 1 + 1 == 3", False)):
+        destino = tmp_path / f"{nombre}.zip"
+        with zipfile.ZipFile(destino, "w") as zz:
+            zz.writestr(f"{nombre}/test_minimo.py", f"def test_minimo():\n    {cuerpo}\n")
+        correcto, salida = emp.probar_zip(destino, carpeta=nombre)
+        assert correcto is esperado and ("1 passed" in salida if esperado else "1 failed" in salida)

@@ -1,5 +1,7 @@
 # Contratos entre módulos · EspecialistaCopiloto
 
+> **Documento histórico (12 dic 2026).** Es el documento con el que la IA directora coordinó a los 4 agentes que construyeron el robot, escrito sobre `SPEC.md` v1.0. Se conserva sin cambios como prueba del método de trabajo (memoria, apartado 4.3). Algunas partes ya no están vigentes: en la v1.2 se retiraron `/porque`, `/stats` y `/sesiones`, y el zip de la entrega cambió de nombre. **La referencia vigente es `docs/SPEC.md` v1.2.**
+
 > Documento del director (IA) para el equipo de agentes. La especificación funcional es `../SPEC.md` v1.0.
 > Si un contrato y `SPEC.md` no coinciden, manda `SPEC.md`: avisa al director.
 

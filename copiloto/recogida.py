@@ -131,7 +131,7 @@ def _guardar(e: Elemento, almacen: Almacen, informe: InformeRecogida, linea_base
     """Decide (clasifica y traza) y guarda un elemento. Si ya existía, no hace nada (CA1.1).
 
     Se comprueba antes de insertar: así solo se decide sobre lo nuevo y los INSERT
-    ignorados no consumen ids de SQLite (los ids de `/porque` siguen siendo cortos).
+    ignorados no consumen ids de SQLite (los ids siguen siendo correlativos).
     """
     if almacen.existe(e.fuente, e.id_externo):
         return

@@ -53,7 +53,7 @@ CRITERIOS: dict[str, str] = {
     "CA8.3": "Guion de la demo en directo",
 }
 MANUALES: dict[str, str] = {
-    "CA8.3": "se comprueba en la defensa (guion en memoria/guion-demo.md)",
+    "CA8.3": "se comprueba en la defensa",
 }
 
 _resultados: dict[str, list[str]] = defaultdict(list)

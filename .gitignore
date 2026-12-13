@@ -1,6 +1,6 @@
 .env
 .venv/
-datos/
+/datos/
 __pycache__/
 *.pyc
 entrega/

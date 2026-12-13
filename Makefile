@@ -35,7 +35,7 @@ chat-id:    ## Muestra el ID de los chats que escribieron al bot (para CHATS_AUT
 etiquetar:  ## El ingeniero etiqueta los 20 elementos de CA2.2
 	$(PY) scripts/etiquetar.py
 
-zip:        ## Genera el .zip de entrega: código + memoria PDF, sin .env ni datos (CA8.2)
+zip:        ## Genera el .zip de entrega (código + memoria PDF de 3 a 5 págs., sin .env ni datos) y lo prueba descomprimido (CA8.2)
 	$(PY) scripts/empaquetar.py
 
 .PHONY: ayuda setup test check check-red run recoger resumen estadisticas chat-id etiquetar zip

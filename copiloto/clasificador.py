@@ -13,8 +13,8 @@ lenguaje claro, la condición que se evalúa y una acción.
   plataformas, gana la que aparece ANTES en el título (estrategia de resolución de
   conflictos). Si no nombra ninguna, se aplica F9 → Otros.
 
-`clasificar()` devuelve también el texto de las reglas aplicadas: va a la traza (CA6.1) y
-`/porque` lo muestra (CA6.2).
+`clasificar()` devuelve también el texto de las reglas aplicadas: va a la traza (CA6.1), que
+guarda por qué el robot decidió cada prioridad y cada familia.
 """
 from __future__ import annotations
 
