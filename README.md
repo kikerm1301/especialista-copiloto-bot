@@ -99,16 +99,28 @@ El bot hace la primera recogida unos segundos después de arrancar. Mantén la t
 
 ## Otros comandos de `make`
 
+Estos comandos se ejecutan en la terminal del equipo donde está instalado el robot. No son comandos de Telegram. `make ayuda` muestra la lista completa.
+
+### Uso del bot
+
+| Comando | Qué hace |
+|---|---|
+| `make run` | Arranca el bot |
+| `make chat-id` | Muestra el id de los chats que escribieron al bot, para `CHATS_AUTORIZADOS` |
+| `make recoger` | Una recogida manual de las 5 fuentes, sin Telegram |
+| `make resumen` | Muestra el resumen pendiente en la terminal |
+| `make estadisticas` | Análisis de datos y gráfica PNG en `datos/` |
+
+### Desarrollo y evaluación
+
+Estos comandos comprueban la calidad del robot. **No lo entrenan:** el clasificador usa tablas de reglas fijas, escritas a mano, y no aprende de los datos.
+
 | Comando | Qué hace |
 |---|---|
 | `make check` | Ejecuta los tests (sin internet) y muestra la tabla criterio → resultado |
 | `make check-red` | Como `make check`, e incluye los tests que usan internet |
-| `make recoger` | Una recogida manual de las 5 fuentes, sin Telegram |
-| `make resumen` | Muestra el resumen pendiente en la terminal |
-| `make estadisticas` | Análisis de datos y gráfica PNG en `datos/` |
-| `make etiquetar` | Etiquetado manual para medir el clasificador (criterio CA2.2) |
+| `make etiquetar` | Mide el clasificador: una persona etiqueta a mano 20 títulos reales sin ver la respuesta del robot, y `make check` cuenta los aciertos (criterio CA2.2: 18 o más). Los 20 títulos ya están etiquetados |
 | `make zip` | Genera el zip de la entrega académica y lo prueba descomprimido |
-| `make ayuda` | Lista todos los comandos |
 
 ## Estructura del proyecto
 
