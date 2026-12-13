@@ -99,7 +99,6 @@ Estos comandos comprueban la calidad del robot. **No lo entrenan:** el clasifica
 | `tests/` | Tests sin internet, con páginas reales de Apple guardadas en `tests/fixtures/` |
 | `scripts/` | Etiquetado manual (`etiquetar.py`) y empaquetado de la entrega (`empaquetar.py`) |
 | `docs/CONTRATOS.md` | Documento histórico (v1.0) con el que se coordinó a los agentes de IA |
-| `docs/ADMINISTRACION.md` | Guía del administrador del bot (solo en el repositorio, no en la entrega) |
 
 La especificación con los requisitos y los criterios de aceptación (`SPEC.md`, v1.2) va en `docs/SPEC.md` dentro del zip de la entrega. En el zip, el código está en la carpeta `Codigo-Fuente/` y la memoria en PDF, junto a ella. Cita fichas de decisión (ADR-0xx) del proceso de desarrollo, que no forman parte del repositorio.
 
