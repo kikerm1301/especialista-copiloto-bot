@@ -1,19 +1,41 @@
-# Comandos estándar del proyecto
-PY=.venv/bin/python
+# Comandos del proyecto EspecialistaCopiloto. Escribe `make ayuda` para ver la lista.
+# PYTHONPATH vacío: evita que los paquetes de ROS 2 del sistema entren en el entorno.
+PY = env -u PYTHONPATH .venv/bin/python
 
-setup:  ## Crea el entorno e instala dependencias
-	python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+ayuda:      ## Muestra esta lista
+	@grep -E '^[a-z-]+:.*## ' Makefile | sed -E 's/:[^#]*## / → /'
 
-test:   ## Ejecuta los tests
-	$(PY) -m pytest -q
+setup:      ## Crea el entorno virtual e instala las dependencias
+	python3 -m venv .venv && env -u PYTHONPATH .venv/bin/pip install -r requirements.txt
 
-check:  ## Tests + tabla de criterios de aceptación
-	$(PY) -m pytest -q -rA | tee datos/ultimo-check.txt
+test:       ## Ejecuta los tests rápidos (sin internet)
+	$(PY) -m pytest
 
-run:    ## Arranca el robot
+check:      ## Tests + tabla criterio → resultado (CA8.1)
+	$(PY) -m pytest --tabla
+
+check-red:  ## Como check, e incluye los tests que usan internet
+	$(PY) -m pytest --tabla --red
+
+run:        ## Arranca el bot de Telegram
 	$(PY) -m copiloto
 
-zip:    ## Genera el .zip de entrega (sin .env ni datos)
-	mkdir -p entrega && git archive --format=zip -o entrega/practica2-BT0085.zip HEAD
+recoger:    ## Ejecuta una recogida manual, sin Telegram
+	$(PY) -m copiloto recoger
 
-.PHONY: setup test check run zip
+resumen:    ## Muestra el resumen pendiente, sin marcarlo como enviado
+	$(PY) -m copiloto resumen
+
+estadisticas: ## Análisis de datos (R5): estadísticas y gráfica PNG en datos/
+	$(PY) -m copiloto estadisticas
+
+chat-id:    ## Muestra el ID de los chats que escribieron al bot (para CHATS_AUTORIZADOS)
+	$(PY) -m copiloto chat-id
+
+etiquetar:  ## El ingeniero etiqueta los 20 elementos de CA2.2
+	$(PY) scripts/etiquetar.py
+
+zip:        ## Genera el .zip de entrega: código + memoria PDF, sin .env ni datos (CA8.2)
+	$(PY) scripts/empaquetar.py
+
+.PHONY: ayuda setup test check check-red run recoger resumen estadisticas chat-id etiquetar zip

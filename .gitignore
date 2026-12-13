@@ -4,3 +4,5 @@ datos/
 __pycache__/
 *.pyc
 entrega/
+.pytest_cache/
+*.zip
