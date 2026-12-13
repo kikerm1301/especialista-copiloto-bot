@@ -2,7 +2,7 @@
 
 El enunciado pide «un fichero .zip con el código fuente y con la memoria de la práctica en un
 fichero .pdf de entre 3 y 5 páginas». Contenido del zip, dentro de la carpeta `NOMBRE/`:
-- `Codigo-Fuente/`: los archivos del proyecto según Git (`git ls-files`, más los nuevos que `.gitignore` no excluye);
+- `Codigo-Fuente/`: los archivos del proyecto (salvo `EXCLUIDOS`, que solo están en el repositorio) según Git (`git ls-files`, más los nuevos que `.gitignore` no excluye);
 - la memoria (`../memoria/memoria-academica.pdf`), con el nombre `memoria-<estudiante>.pdf`;
 - la especificación (`../SPEC.md`), como `Codigo-Fuente/docs/SPEC.md`.
 
@@ -38,6 +38,7 @@ TOKEN_EJEMPLO = "pon-aqui-el-token"                     # valor de .env.ejemplo:
 LARGO_MINIMO_TOKEN = 20                                 # un token real de Telegram tiene unos 46 caracteres
 CARPETAS_DE_CODIGO = ("copiloto", "scripts", "tests", "docs")   # nada de aquí puede quedar fuera
 BASURA = ("__pycache__", ".pytest_cache")              # se generan al ejecutar: no son código
+EXCLUIDOS = ("docs/ADMINISTRACION.md",)                # del repositorio, pero no de la entrega
 CODIGO = "Codigo-Fuente"                                # carpeta del código dentro del zip
 PAGINAS_MEMORIA = (3, 5)                                # enunciado: memoria en PDF de 3 a 5 páginas
 LIMITE_TESTS_S = 600                                    # tiempo máximo de los tests del zip descomprimido
@@ -186,7 +187,7 @@ def empaquetar(
         avisos.append("No hay token en .env: no se ha podido buscar el token dentro de los archivos.")
     ignorados: list[str] = []
     if rutas is None:
-        rutas = listar_archivos(raiz)
+        rutas = [r for r in listar_archivos(raiz) if r not in EXCLUIDOS]
         ignorados = codigo_ignorado(raiz)
         nuevos = listar_archivos(raiz, solo_nuevos=True)
         if nuevos:

@@ -700,6 +700,8 @@ def test_empaquetar_con_git_entrega_codigo_y_memoria_sin_env_ni_datos(proyecto):
     emp = _empaquetar()
     raiz, token = proyecto
     subprocess.run(["git", "init", "-q", str(raiz)], check=True)
+    (raiz / "docs").mkdir()
+    (raiz / "docs" / "ADMINISTRACION.md").write_text("# Guía del administrador\n")   # solo repositorio
     memoria = pdf_falso(raiz.parent / "memoria-academica.pdf", 4)
     destino = raiz / "entrega" / "practica2.zip"
     ruta, avisos = emp.empaquetar(raiz, destino, memoria=memoria)
@@ -710,6 +712,7 @@ def test_empaquetar_con_git_entrega_codigo_y_memoria_sin_env_ni_datos(proyecto):
     codigo = f"{carpeta}/{emp.CODIGO}"
     assert {f"{codigo}/copiloto/bot.py", f"{codigo}/.env.ejemplo", f"{carpeta}/{emp.nombre_memoria()}"} <= nombres
     assert emp.CODIGO == "Codigo-Fuente"
+    assert f"{codigo}/docs/ADMINISTRACION.md" not in nombres                  # no entra en la entrega
     assert emp.nombre_memoria() == "memoria-Enrique_Revueltas_Magdalena(BT0085).pdf"
     assert avisos == [] or all("Git" in a for a in avisos)
     assert not any(n.endswith("/.env") or "/datos/" in n for n in nombres)
