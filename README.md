@@ -97,11 +97,11 @@ El bot hace la primera recogida unos segundos después de arrancar. Mantén la t
 - El bot no pide ni guarda datos de clientes. No reserva citas: el cliente reserva en su propio móvil. De AppleCare+ solo guarda contadores anónimos por tipo de resultado.
 - El robot respeta `robots.txt` y espera al menos 1 segundo entre peticiones a la misma web.
 
-## Otros comandos de `make`
+## Comandos de terminal: administrar y verificar el robot
 
-Estos comandos se ejecutan en la terminal del equipo donde está instalado el robot. No son comandos de Telegram. `make ayuda` muestra la lista completa.
+Estos comandos los usa quien instala y mantiene el robot, en la terminal del equipo donde está instalado. No son comandos de Telegram. `make ayuda` muestra la lista completa.
 
-### Uso del bot
+### Administrar el bot
 
 | Comando | Qué hace |
 |---|---|
@@ -111,14 +111,14 @@ Estos comandos se ejecutan en la terminal del equipo donde está instalado el ro
 | `make resumen` | Muestra el resumen pendiente en la terminal |
 | `make estadisticas` | Análisis de datos y gráfica PNG en `datos/` |
 
-### Desarrollo y evaluación
+### Verificar el robot (desarrollo y evaluación)
 
 Estos comandos comprueban la calidad del robot. **No lo entrenan:** el clasificador usa tablas de reglas fijas, escritas a mano, y no aprende de los datos.
 
 | Comando | Qué hace |
 |---|---|
-| `make check` | Ejecuta los tests (sin internet) y muestra la tabla criterio → resultado |
-| `make check-red` | Como `make check`, e incluye los tests que usan internet |
+| `make check` | Comprueba que el robot cumple la especificación: ejecuta los tests sin internet y muestra la tabla criterio → resultado. Úsalo en una instalación nueva y después de cada cambio en el código o en las dependencias. Si no cambia nada, el resultado es siempre el mismo: así se ve que un cambio ha roto algo |
+| `make check-red` | Como `make check`, e incluye 6 tests que leen las webs reales de Apple. Detecta si Apple ha cambiado una página y una fuente ha dejado de funcionar |
 | `make etiquetar` | Mide el clasificador: una persona etiqueta a mano 20 títulos reales sin ver la respuesta del robot, y `make check` cuenta los aciertos (criterio CA2.2: 18 o más). Los 20 títulos ya están etiquetados |
 | `make zip` | Genera el zip de la entrega académica y lo prueba descomprimido |
 
