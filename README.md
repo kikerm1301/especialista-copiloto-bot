@@ -47,10 +47,6 @@ El bot es **@Superinforbot**. Para usarlo:
 
 El bot solo responde mientras está en marcha en el equipo del administrador.
 
-## Poner en marcha el bot
-
-La guía para instalar el robot, configurar el token de @Superinforbot y autorizar chats está en `docs/ADMINISTRACION.md`, en el repositorio del proyecto. No forma parte del zip de la entrega académica.
-
 ## Probar el robot sin Telegram
 
 **Requisitos:** Linux (probado en Ubuntu 24.04), Python 3.12 y `make`.
