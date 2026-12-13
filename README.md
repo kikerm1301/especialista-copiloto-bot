@@ -134,7 +134,7 @@ Estos comandos comprueban la calidad del robot. **No lo entrenan:** el clasifica
 | `scripts/` | Etiquetado manual (`etiquetar.py`) y empaquetado de la entrega (`empaquetar.py`) |
 | `docs/CONTRATOS.md` | Documento histórico (v1.0) con el que se coordinó a los agentes de IA |
 
-La especificación con los requisitos y los criterios de aceptación (`SPEC.md`, v1.2) va en `docs/SPEC.md` dentro del zip de la entrega. Cita fichas de decisión (ADR-0xx) del proceso de desarrollo, que no forman parte del repositorio.
+La especificación con los requisitos y los criterios de aceptación (`SPEC.md`, v1.2) va en `docs/SPEC.md` dentro del zip de la entrega. En el zip, el código está en la carpeta `Codigo-Fuente/` y la memoria en PDF, junto a ella. Cita fichas de decisión (ADR-0xx) del proceso de desarrollo, que no forman parte del repositorio.
 
 ## Limitaciones conocidas
 

@@ -2,9 +2,9 @@
 
 El enunciado pide «un fichero .zip con el código fuente y con la memoria de la práctica en un
 fichero .pdf de entre 3 y 5 páginas». Contenido del zip, dentro de la carpeta `NOMBRE/`:
-- los archivos del proyecto según Git (`git ls-files`, más los nuevos que `.gitignore` no excluye);
+- `Codigo-Fuente/`: los archivos del proyecto según Git (`git ls-files`, más los nuevos que `.gitignore` no excluye);
 - la memoria (`../memoria/memoria-academica.pdf`), con el nombre `memoria-<estudiante>.pdf`;
-- la especificación (`../SPEC.md`), como `docs/SPEC.md`.
+- la especificación (`../SPEC.md`), como `Codigo-Fuente/docs/SPEC.md`.
 
 Antes de crear el zip comprueba que:
 - no entra `.env` ni nada de `datos/`, `.venv/`, `entrega/` o `.git/`;
@@ -38,6 +38,7 @@ TOKEN_EJEMPLO = "pon-aqui-el-token"                     # valor de .env.ejemplo:
 LARGO_MINIMO_TOKEN = 20                                 # un token real de Telegram tiene unos 46 caracteres
 CARPETAS_DE_CODIGO = ("copiloto", "scripts", "tests", "docs")   # nada de aquí puede quedar fuera
 BASURA = ("__pycache__", ".pytest_cache")              # se generan al ejecutar: no son código
+CODIGO = "Codigo-Fuente"                                # carpeta del código dentro del zip
 PAGINAS_MEMORIA = (3, 5)                                # enunciado: memoria en PDF de 3 a 5 páginas
 LIMITE_TESTS_S = 600                                    # tiempo máximo de los tests del zip descomprimido
 
@@ -159,7 +160,7 @@ def revisar_zip(destino: Path, secretos: list[str], carpeta: str = NOMBRE) -> li
     """Segunda comprobación, sobre el zip ya creado: nombre y contenido de cada archivo."""
     with zipfile.ZipFile(destino) as zz:
         nombres = [n for n in zz.namelist() if not n.endswith("/")]
-        problemas = rutas_prohibidas(n.removeprefix(f"{carpeta}/") for n in nombres)
+        problemas = rutas_prohibidas(n.removeprefix(f"{carpeta}/{CODIGO}/") for n in nombres)
         problemas += buscar_secretos(((n, zz.read(n)) for n in nombres), secretos)
     return problemas
 
@@ -203,13 +204,13 @@ def empaquetar(
     if problemas:
         raise EntregaInsegura(problemas)
 
-    archivos = [(raiz / r, f"{carpeta}/{r}") for r in rutas]
+    archivos = [(raiz / r, f"{carpeta}/{CODIGO}/{r}") for r in rutas]
     if memoria.is_file():
         archivos.append((memoria, f"{carpeta}/{nombre_memoria(carpeta)}"))
     else:
         avisos.append(f"Falta la memoria en PDF ({memoria}): el zip solo lleva el código.")
     if SPEC_MD.is_file() and raiz == RAIZ:
-        archivos.append((SPEC_MD, f"{carpeta}/docs/SPEC.md"))
+        archivos.append((SPEC_MD, f"{carpeta}/{CODIGO}/docs/SPEC.md"))
     try:
         crear_zip(destino, archivos)
         problemas = revisar_zip(destino, secretos, carpeta)
@@ -235,7 +236,7 @@ def probar_zip(destino: Path, carpeta: str = NOMBRE) -> tuple[bool, str]:
             zz.extractall(temporal)
         orden = [sys.executable, "-m", "pytest", "-p", "no:cacheprovider"]   # -q ya está en pytest.ini
         try:
-            r = subprocess.run(orden, cwd=Path(temporal) / carpeta, env=entorno, capture_output=True,
+            r = subprocess.run(orden, cwd=Path(temporal) / carpeta / CODIGO, env=entorno, capture_output=True,
                                text=True, timeout=LIMITE_TESTS_S)
         except subprocess.TimeoutExpired:
             return False, f"Los tests no terminaron en {LIMITE_TESTS_S} s."

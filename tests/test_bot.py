@@ -707,7 +707,9 @@ def test_empaquetar_con_git_entrega_codigo_y_memoria_sin_env_ni_datos(proyecto):
         nombres = set(zz.namelist())
         contenido = b"".join(zz.read(n) for n in nombres)
     carpeta = emp.NOMBRE
-    assert {f"{carpeta}/copiloto/bot.py", f"{carpeta}/.env.ejemplo", f"{carpeta}/{emp.nombre_memoria()}"} <= nombres
+    codigo = f"{carpeta}/{emp.CODIGO}"
+    assert {f"{codigo}/copiloto/bot.py", f"{codigo}/.env.ejemplo", f"{carpeta}/{emp.nombre_memoria()}"} <= nombres
+    assert emp.CODIGO == "Codigo-Fuente"
     assert emp.nombre_memoria() == "memoria-Enrique_Revueltas_Magdalena(BT0085).pdf"
     assert avisos == [] or all("Git" in a for a in avisos)
     assert not any(n.endswith("/.env") or "/datos/" in n for n in nombres)
@@ -762,6 +764,6 @@ def test_probar_zip_ejecuta_los_tests_del_zip_descomprimido(tmp_path):
     for nombre, cuerpo, esperado in (("bien", "assert 1 + 1 == 2", True), ("mal", "assert 1 + 1 == 3", False)):
         destino = tmp_path / f"{nombre}.zip"
         with zipfile.ZipFile(destino, "w") as zz:
-            zz.writestr(f"{nombre}/test_minimo.py", f"def test_minimo():\n    {cuerpo}\n")
+            zz.writestr(f"{nombre}/{emp.CODIGO}/test_minimo.py", f"def test_minimo():\n    {cuerpo}\n")
         correcto, salida = emp.probar_zip(destino, carpeta=nombre)
         assert correcto is esperado and ("1 passed" in salida if esperado else "1 failed" in salida)
