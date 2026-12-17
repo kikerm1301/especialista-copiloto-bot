@@ -9,10 +9,11 @@ import logging
 import threading
 import time
 from typing import Callable
-from urllib import robotparser
 from urllib.parse import urlsplit
 
 import requests
+
+from copiloto.fuentes.robots import Decision, ReglasRobots
 
 log = logging.getLogger(__name__)
 
@@ -41,7 +42,7 @@ class ClienteHTTP:
         self._reloj = reloj
         self._dormir = dormir
         self._ultima: dict[str, float] = {}           # host -> instante de la última petición
-        self._robots: dict[str, robotparser.RobotFileParser] = {}
+        self._robots: dict[str, ReglasRobots] = {}   # web -> reglas de su robots.txt
         self._cerrojo = threading.Lock()
 
     # --- espera entre peticiones al mismo host -------------------------------
@@ -61,33 +62,38 @@ class ClienteHTTP:
         return self.sesion.get(url, timeout=self.timeout)
 
     # --- robots.txt ----------------------------------------------------------
-    def _parser_robots(self, url: str) -> robotparser.RobotFileParser:
+    def reglas(self, url: str) -> ReglasRobots:
+        """Reglas del `robots.txt` de la web de `url`. Lo descarga una sola vez por web."""
         partes = urlsplit(url)
         base = f"{partes.scheme}://{partes.netloc}"
         if base not in self._robots:
-            rp = robotparser.RobotFileParser()
             try:
                 r = self._descargar(base + "/robots.txt")
                 if r.status_code in (401, 403):
-                    rp.disallow_all = True
+                    reglas = ReglasRobots.todo(False, f"robots.txt responde {r.status_code}: todo prohibido")
                 elif r.status_code >= 400:
-                    rp.allow_all = True
+                    reglas = ReglasRobots.todo(True, f"robots.txt responde {r.status_code}: todo permitido")
                 else:
-                    rp.parse(r.text.splitlines())
+                    reglas = ReglasRobots.desde_texto(r.text)
             except requests.RequestException as exc:   # sin robots.txt accesible: no arriesgamos
                 log.warning("No se pudo leer %s/robots.txt: %s", base, exc)
-                rp.disallow_all = True
-            self._robots[base] = rp
+                reglas = ReglasRobots.todo(False, "robots.txt inaccesible: todo prohibido")
+            self._robots[base] = reglas
         return self._robots[base]
 
+    def decision(self, url: str) -> Decision:
+        """Si `robots.txt` permite `url` y qué regla lo decide."""
+        return self.reglas(url).decidir(self.user_agent, url)
+
     def permitido(self, url: str) -> bool:
-        return self._parser_robots(url).can_fetch(self.user_agent, url)
+        return self.decision(url).permitida
 
     # --- API pública ---------------------------------------------------------
     def get(self, url: str) -> requests.Response:
         """Descarga `url` si `robots.txt` lo permite. Lanza excepción si falla."""
-        if not self.permitido(url):
-            raise BloqueadoPorRobots(f"robots.txt prohíbe {url}")
+        decision = self.decision(url)
+        if not decision.permitida:
+            raise BloqueadoPorRobots(f"robots.txt prohíbe {url} ({decision.motivo})")
         r = self._descargar(url)
         r.raise_for_status()
         return r

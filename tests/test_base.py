@@ -59,6 +59,45 @@ def test_respeta_robots_txt():
     assert "https://web.test/privado/b" not in sesion.pedidas, "no debe descargar una URL prohibida"
 
 
+ROBOTS_APPLE = (Path(__file__).parent / "fixtures" / "robots_apple.txt").read_text()
+
+
+@pytest.mark.ca("CA1.3")
+@pytest.mark.parametrize("url, permitida", [
+    # Comodín `*` al final y en medio: urllib.robotparser los dejaba pasar (bitácora, 16 dic).
+    ("https://www.apple.com/tmall-x", False),
+    ("https://www.apple.com/es/shop/browse/overlay/x", False),
+    ("https://www.apple.com/cn/a/aow/b", False),
+    # `Allow` más largo gana a `Disallow` más corto.
+    ("https://www.apple.com/ac/globalnav/2.0/es/images/ac-globalnav/globalnav/search/x", True),
+    # Páginas que descarga el robot.
+    ("https://www.apple.com/es/retail/storelist/", True),
+    ("https://www.apple.com/newsroom/rss-feed.rss", True),
+    ("https://www.apple.com/es/today/calendar/", True),
+])
+def test_robots_txt_real_de_apple_con_comodines(url, permitida):
+    cliente, sesion, _ = _cliente({"https://www.apple.com/robots.txt": ROBOTS_APPLE})
+    decision = cliente.decision(url)
+    assert decision.permitida is permitida, decision.motivo
+    assert sesion.pedidas == ["https://www.apple.com/robots.txt"], "solo descarga robots.txt"
+
+
+@pytest.mark.ca("CA1.3")
+def test_robots_txt_grupo_propio_fin_de_ruta_y_empate():
+    from copiloto.fuentes.robots import ReglasRobots
+    reglas = ReglasRobots.desde_texto(
+        "User-agent: *\nDisallow: /\n\n"
+        "User-agent: especialistacopiloto\nDisallow: /*.pdf$\nAllow: /a\nDisallow: /a\n"
+    )
+    agente = "EspecialistaCopiloto/1.0 (robot academico)"
+    assert reglas.permite(agente, "https://w.test/x.html"), "su grupo sustituye al grupo *"
+    assert not reglas.permite(agente, "https://w.test/doc.pdf"), "`$` marca el final de la ruta"
+    assert reglas.permite(agente, "https://w.test/doc.pdf?v=2"), "con `$`, la ruta debe acabar ahí"
+    assert reglas.permite(agente, "https://w.test/a"), "si empatan, gana Allow"
+    assert not reglas.permite("OtroBot/2.0", "https://w.test/x.html"), "otro robot usa el grupo *"
+    assert reglas.permite("OtroBot/2.0", "https://w.test/robots.txt"), "robots.txt siempre se puede leer"
+
+
 @pytest.mark.ca("CA1.3")
 def test_espera_al_menos_un_segundo_por_web():
     cliente, sesion, reloj = _cliente({

@@ -17,6 +17,9 @@ check:      ## Tests + tabla criterio → resultado (CA8.1)
 check-red:  ## Como check, e incluye los tests que usan internet
 	$(PY) -m pytest --tabla --red
 
+robots:     ## Demo de CA1.3: qué URL de apple.com permite robots.txt y qué regla decide
+	$(PY) scripts/demo_robots.py
+
 run:        ## Arranca el bot de Telegram
 	$(PY) -m copiloto
 
